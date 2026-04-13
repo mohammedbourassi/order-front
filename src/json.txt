@@ -1,0 +1,19 @@
+to add an order this is the json u'll send
+
+{
+  "cart": [
+    {
+      "productId": 3,
+    },
+    {
+      "productId": 4,
+    }
+  ],
+  "shipping_addresse": "morocco 1234"
+}
+
+
+to modifiy an order u send this json
+{
+  "quantity" : 2
+}
