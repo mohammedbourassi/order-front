@@ -2,18 +2,27 @@
 
 namespace App\Enum;
 
-enum UserRole: int
+enum UserRole: string
 {
-    case CLIENT = 1;
-    case FREELANCER = 2;
-    case ADMIN = 3;
+    case CLIENT = "Client";
+    case FREELANCER = "Freelancer";
+    case ADMIN = "Admin";
 
-    public function toRole(): string
+    public function toRoles(): array
     {
         return match ($this) {
-            self::CLIENT => 'ROLE_CLIENT',
-            self::FREELANCER => 'ROLE_FREELANCER',
-            self::ADMIN => 'ROLE_ADMIN',
+            self::CLIENT => ['ROLE_CLIENT'],
+
+            self::FREELANCER => [
+                'ROLE_CLIENT',
+                'ROLE_FREELANCER'
+            ],
+
+            self::ADMIN => [
+                'ROLE_CLIENT',
+                'ROLE_FREELANCER',
+                'ROLE_ADMIN'
+            ],
         };
     }
 }

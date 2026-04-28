@@ -16,13 +16,15 @@ interface OrderItemsRepositoryInterface {
     public function countSellerOrderItemsBySellerId(int $sellerId, ?string $status, ?string $search): int ;
     public function getSellerStatistics(int $userId): array;
     public function getClientStatistics(int $userId): array;
-    public function dailyEarnings(int $userId): array;
-    public function getAllOrderItems(?int $userId, ?string $status, ?int $freelancerId, int $page): array;
+    public function monthlyEarnings(int $userId, int $year): array;
+    public function getAllOrderItems(?int $userId, ?string $status, ?int $freelancerId, ?int $itemId, int $page): array;
     public function countAllOrderItems(?int $userId, ?string $status, ?int $freelancerId) : int;
     public function getOrderItemsById(int $id) : array;
     public function modifyOrderItemStatusById(int $orderItemId, ItemStatus $status);
     public function getOrderItemsByOrder(Orders $orderId) : array;
     public function cancelOrderItemsByOrderId(int $orderId);
     public function cancelOrderItemById(int $orderItemId);
+
+    public function getOrderItemsWithAllDetailsById(int $id) : array;
 
 }

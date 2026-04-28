@@ -22,9 +22,11 @@ interface OrderItemServicesInterface
     public function modifyOrderItemStatusWithCondition(int $orderId, int $id, int $userId, ItemStatus $status, ItemStatus $condition);
     public function getSellerStatistics(int $userId);
     public function getClientStatistics(int $userId);
-    public function getGraphData(int $userId): array;
+    public function getGraphData(int $userId, int $year): array;
 
-    public function getAllOrderItems(?int $userId, ?string $status, ?int $freelancerId, int $page) : array;
+    public function getAllOrderItems(?int $userId, ?string $status, ?int $freelancerId, ?int $itemId, int $page) : array;
     public function getOrderItemsById(int $id) : array;
     public function modifyOrderItemStatusById(int $orderItemId, ItemStatus $status) ;
+    public function getOrderItemsWithAllDetailsById(int $id) : array;
+
 }

@@ -13,7 +13,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[Route('/api/order', name: 'order')]
@@ -71,7 +70,8 @@ class OrderController extends AbstractController
         try {
             $userId = (int) $this->getUser()->getUserIdentifier();
             $array = $this->orderService->getOrder($id, $userId);
-            return $this->json($array);
+            
+            return $this->json($array[0]);
     
         } catch (HttpException $e) {
             return $this->json(['message' => $e->getMessage()], $e->getStatus());
@@ -281,11 +281,12 @@ class OrderController extends AbstractController
 
     #[IsGranted('ROLE_FREELANCER')]
     #[Route('/freelancer/graphstats', name: 'get_graph_stats', methods: ['GET'])]
-    public function getGraphStats() : Response
+    public function getGraphStats(Request $request) : Response
     {
         try {
             $userId = (int) $this->getUser()->getUserIdentifier();
-            $data = $this->orderItemService->getGraphData($userId);
+            $year = $request->query->get('year');
+            $data = $this->orderItemService->getGraphData($userId, $year);
             return $this->json($data);
         
         } catch (HttpException $e) {
@@ -302,27 +303,28 @@ class OrderController extends AbstractController
     //==============================================//
 
     #[IsGranted('ROLE_ADMIN')]
-    #[Route('/admin/order-items', name: 'get_all_orders', methods: ['GET'])]
+    #[Route('/admin/order-items', name: 'get_all_order_items', methods: ['GET'])]
     public function getAllOrderItems(Request $request) : Response
     {
         $userId = (int) $request->query->get('userId');
         $status = $request->query->get('status');
         $freelancerId = (int) $request->query->get('freelancerId');
+        $itemId = (int) $request->query->get('itemId');
         $page = (int) $request->query->get('page', 1);
 
-        $orders = $this->orderItemService->getAllOrderItems($userId, $status, $freelancerId, $page);
+        $orders = $this->orderItemService->getAllOrderItems($userId, $status, $freelancerId, $itemId, $page);
         return $this->json($orders);
     }
 
-    #[IsGranted('ROLE_FREELANCER')]
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/admin/order-items/{id}', name: 'get_order_by_id', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function getOrderById(int $id) : Response
     {
-        $order = $this->orderItemService->getOrderItemsById($id);
-        return $this->json($order);
+        $order = $this->orderItemService->getOrderItemsWithAllDetailsById($id);
+        return $this->json($order[0]);
     }
  
-    #[IsGranted('ROLE_FREELANCER')]
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/admin/order-items/{id}/pay', name: 'pay_client', methods: ['PUT'], requirements: ['id' => '\d+'])]
     public function payTheFreelancer(int $id) : JsonResponse
     {

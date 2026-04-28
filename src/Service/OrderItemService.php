@@ -11,13 +11,14 @@ use App\Exception\HttpException;
 use App\Repository\OrderItemsRepositoryInterface;
 use App\Service\OrderItemServicesInterface;
 use App\Service\KafkaProducerServiceInterface;
-
+use Symfony\Component\Messenger\Transport\SetupableTransportInterface;
 
 class OrderItemService implements OrderItemServicesInterface
 {
     public function __construct(
         private OrderItemsRepositoryInterface $orderItemsRepository,
-        private KafkaProducerServiceInterface $kafkaProducer
+        private KafkaProducerServiceInterface $kafkaProducer,
+        private float $commissionRate
     ){}
 
     public function addOrderItem(Orders $order, OrderItemDto $dto, ?ItemStatus $status): ?OrderItems
@@ -30,7 +31,8 @@ class OrderItemService implements OrderItemServicesInterface
         ->setQuantity($dto->quantity)
         ->setUnitPrice($dto->unit_price)
         ->setStatus($status ?? ItemStatus :: PENDING)
-        ->setSellerProfileId($dto->seller_profile_id);
+        ->setSellerProfileId($dto->seller_profile_id)
+        ->setUpdatedAt(new \DateTimeImmutable());
 
         $this->orderItemsRepository->save($orderItem);
 
@@ -64,7 +66,9 @@ class OrderItemService implements OrderItemServicesInterface
 
             if (in_array($item->getStatus(), [ItemStatus::PENDING])) {
                 $item->setStatus(ItemStatus::CANCELLED);
+                $item->setUpdatedAt(new \DateTimeImmutable());
                 $this->orderItemsRepository->save($item);
+
             } else {
                 throw new HttpException('Order item cannot be cancelled', 422);
             }
@@ -90,10 +94,11 @@ class OrderItemService implements OrderItemServicesInterface
             throw new HttpException('Order item already cancelled', 422);
         }
 
-        if (in_array($orderItem->getStatus(), [ItemStatus::PENDING, ItemStatus::PROCESSING, ItemStatus::COMPLITED])) {
+        if (in_array($orderItem->getStatus(), [ItemStatus::PENDING, ItemStatus::PROCESSING])) {
             $orderItem->setStatus(ItemStatus::CANCELLED);
+            $orderItem->setUpdatedAt(new \DateTimeImmutable());
             $this->orderItemsRepository->save($orderItem);
-        } else {
+        } elseif ($orderItem->getStatus() === ItemStatus::COMPLITED) {
             throw new HttpException('Order item cannot be cancelled', 422);
         }
     }
@@ -161,6 +166,7 @@ class OrderItemService implements OrderItemServicesInterface
         }
         if($orderItem->getStatus() == ItemStatus::PENDING) {
             $orderItem->setStatus($status);
+            $orderItem->setUpdatedAt(new \DateTimeImmutable());
             $this->orderItemsRepository->save($orderItem);
         }
         else {
@@ -177,6 +183,7 @@ class OrderItemService implements OrderItemServicesInterface
         }
         if($orderItem->getStatus() == $condition) {
             $orderItem->setStatus($status);
+            $orderItem->setUpdatedAt(new \DateTimeImmutable());
             $this->orderItemsRepository->save($orderItem);
         }
         else {
@@ -194,14 +201,14 @@ class OrderItemService implements OrderItemServicesInterface
         return $this->orderItemsRepository->getClientStatistics($userId);
     }
 
-    public function getGraphData(int $userId): array
+    public function getGraphData(int $userId, int $year): array
     {
-        return $this->orderItemsRepository->dailyEarnings($userId);
+        return $this->orderItemsRepository->monthlyEarnings($userId, $year);
     }
 
-    public function getAllOrderItems(?int $userId, ?string $status, ?int $freelancerId, int $page) : array
+    public function getAllOrderItems(?int $userId, ?string $status, ?int $freelancerId, ?int $itemId, int $page) : array
     {
-        $result = $this->orderItemsRepository->getAllOrderItems($userId, $status, $freelancerId, $page);
+        $result = $this->orderItemsRepository->getAllOrderItems($userId, $status, $freelancerId, $itemId, $page);
         $total = $this->orderItemsRepository->countAllOrderItems($userId, $status, $freelancerId);
         if($total == 0) {
             $pages = 1;
@@ -226,19 +233,25 @@ class OrderItemService implements OrderItemServicesInterface
         if($status === ItemStatus::PAID){
             $this->kafkaProducer->send('item.paid', [
                 'itemId' => $orderItem['id'],
-                'totalAmount' => $orderItem['unit_price'] * $orderItem['quantity'],
+                'totalAmount' => $orderItem['unit_price'] * $orderItem['quantity']*(1 - $this->commissionRate ),
                 'freelancerId' => $orderItem['seller_profile_id'],
-                'clientId' => $orderItem['buyer_id']
+                'clientId' => $orderItem['buyer_id'],
+                'commission_rate' => $this->commissionRate
             ]);
         }
         if($status === ItemStatus::REFUNDED){
-            $this->kafkaProducer->send('item.refunded ', [
+            $this->kafkaProducer->send('item.refunded', [
                 'itemId' => $orderItem['id'],
                 'totalAmount' => $orderItem['unit_price'] * $orderItem['quantity'],
                 'freelancerId' => $orderItem['seller_profile_id'],
                 'clientId' => $orderItem['buyer_id']
             ]);
         }
+    }
+
+    public function getOrderItemsWithAllDetailsById(int $id) : array
+    {
+        return $this->orderItemsRepository->getOrderItemsWithAllDetailsById($id);
     }
 
 }

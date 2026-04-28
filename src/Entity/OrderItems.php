@@ -41,10 +41,8 @@ class OrderItems
     #[ORM\JoinColumn(nullable: false)]
     private ?Orders $order_id = null;
 
-
-
-     
-
+    #[ORM\Column]
+    private ?\DateTimeImmutable $updated_at = null;
 
     public function getId(): ?int
     {
@@ -143,6 +141,18 @@ class OrderItems
     public function setOrderId(?Orders $order_id): static
     {
         $this->order_id = $order_id;
+
+        return $this;
+    }
+
+    public function getUpdatedAt(): ?\DateTimeImmutable
+    {
+        return $this->updated_at;
+    }
+
+    public function setUpdatedAt(\DateTimeImmutable $updated_at): static
+    {
+        $this->updated_at = $updated_at;
 
         return $this;
     }

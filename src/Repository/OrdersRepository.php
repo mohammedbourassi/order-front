@@ -87,7 +87,7 @@ class OrdersRepository extends ServiceEntityRepository implements OrdersReposito
     {
         return $this->createQueryBuilder('o')
         ->select('PARTIAL o.{id, total_amount, status, created_at},
-         PARTIAL oi.{id, item_type, service_id, title, unit_price, quantity, seller_profile_id, status}')
+         PARTIAL oi.{id, item_type, service_id, title, unit_price, quantity, seller_profile_id, status, updated_at}')
         ->leftJoin('o.orderItems', 'oi')
         ->where('o.id = :orderId')
         ->setParameter('orderId', $orderId)

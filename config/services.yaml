@@ -11,6 +11,8 @@ parameters:
 #     locale: 'en'
     jwt_public_key: '%env(JWT_PUBLIC_KEY)%'
     jwt_algorithm: '%env(JWT_ALGORITHM)%'
+    commission_rate: 0.1
+
 
 services:
     # default configuration for services in *this* file
@@ -46,4 +48,11 @@ services:
     App\Repository\OrderRepositoryInterface: '@App\Repository\OrderRepository'
     App\Repository\OrderItemRepositoryInterface: '@App\Repository\OrderItemRepository'
     
+    App\Repository\OrderItemsRepository:
+        arguments:
+            $commissionRate: '%commission_rate%'
+
+    App\Service\OrderItemService:
+        arguments:
+            $commissionRate: '%commission_rate%'
 

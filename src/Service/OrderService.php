@@ -6,7 +6,6 @@ use App\Dto\Order\AddOrderDto;
 use App\Entity\Orders;
 use App\Enum\ItemStatus;
 use App\Enum\OrderStatus;
-use App\Enum\ProductType;
 use App\Exception\HttpException;
 use App\Repository\OrdersRepositoryInterface;
 use App\Service\OrderServiceInterface;

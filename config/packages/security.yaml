@@ -28,7 +28,7 @@ security:
                 - App\Security\JwtAuthenticator
 
     access_control:
-    - { path: ^/api/me, roles: IS_AUTHENTICATED_FULLY }
+    - { path: ^/api/order-user, roles: IS_AUTHENTICATED_FULLY }
     - { path: ^/api/orders/admin, roles: ROLE_ADMIN }
-    - { path: ^/api/orders/items/request, roles: ROLE_FREELANCER }
-    - { path: ^/api/orders, roles: [ROLE_CLIENT, ROLE_FREELANCER] }
+    - { path: ^/api/orders/items/request, roles: [ROLE_FREELANCER, ROLE_ADMIN] }
+    - { path: ^/api/orders, roles: [ROLE_CLIENT, ROLE_FREELANCER, ROLE_ADMIN] }

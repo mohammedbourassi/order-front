@@ -15,9 +15,12 @@ use App\Repository\OrderItemsRepositoryInterface;
  */
 class OrderItemsRepository extends ServiceEntityRepository implements OrderItemsRepositoryInterface
 {
-    public function __construct(ManagerRegistry $registry)
+    private float $commissionRate;
+
+    public function __construct(ManagerRegistry $registry, float $commissionRate)
     {
         parent::__construct($registry, OrderItems::class);
+        $this->commissionRate = $commissionRate;
     }
 
 //    /**
@@ -239,28 +242,44 @@ class OrderItemsRepository extends ServiceEntityRepository implements OrderItems
         ];
     }
 
-    public function dailyEarnings(int $userId): array
+
+    public function monthlyEarnings(int $userId, int $year): array
     {
-        return $this->createQueryBuilder('oi')
-        ->select("SUBSTRING(o.created_at, 1, 10) as date, SUM(oi.unit_price * oi.quantity) as total")
-        ->leftJoin('oi.order_id', 'o')
-        ->andWhere('oi.status IN (:status)')
-        ->andWhere('o.buyer_id = :userId')
-        ->setParameter('userId', $userId)
-        ->setParameter('status', ItemStatus::COMPLITED)
-        ->groupBy('date')
-        ->orderBy('date', 'ASC')
-        ->getQuery()
-        ->getArrayResult();
+        $conn = $this->getEntityManager()->getConnection();
+
+        $sql = "
+            SELECT 
+                YEAR(updated_at) as year,
+                MONTH(updated_at) as month,
+                ROUND(
+                    COALESCE(
+                        SUM((unit_price * quantity) - (unit_price * quantity * :commission_rate)),
+                        0
+                    ),
+                2) as total
+            FROM order_items
+            WHERE seller_profile_id = :userId
+            AND status = :status
+            AND YEAR(updated_at) = :year
+            GROUP BY year, month
+            ORDER BY month ASC
+        ";
+
+        return $conn->executeQuery($sql, [
+            'userId' => $userId,
+            'status' => ItemStatus::PAID->value,
+            'year' => $year,
+            'commission_rate' => $this->commissionRate
+        ])->fetchAllAssociative();
     }
 
-    public function getAllOrderItems(?int $userId, ?string $status, ?int $freelancerId, int $page): array
+    public function getAllOrderItems(?int $userId, ?string $status, ?int $freelancerId, ?int $itemId, int $page): array
     {
         $qb = $this->createQueryBuilder('oi')
-            ->leftJoin('oi.order_id', 'o')
-            ->addSelect('o'); // ✅ ensures join works properly
+            ->select('oi.id, oi.item_type, oi.title, oi.unit_price, oi.status, oi.seller_profile_id, o.buyer_id')
+            ->leftJoin('oi.order_id', 'o');
 
-        // ✅ Normalize inputs (VERY important)
+        
         if ($status === 'ALL') {
             $status = null;
         }
@@ -271,6 +290,10 @@ class OrderItemsRepository extends ServiceEntityRepository implements OrderItems
 
         if ($freelancerId === 0) {
             $freelancerId = null;
+        }
+
+        if($itemId === 0) {
+            $itemId = null;
         }
 
         // ✅ Filters
@@ -287,6 +310,11 @@ class OrderItemsRepository extends ServiceEntityRepository implements OrderItems
         if ($freelancerId !== null) {
             $qb->andWhere('oi.seller_profile_id = :freelancerId')
             ->setParameter('freelancerId', $freelancerId);
+        }
+
+        if ($itemId !== null) {
+            $qb->andWhere('oi.id = :itemId')
+            ->setParameter('itemId', $itemId);
         }
 
         // ✅ Pagination safety
@@ -341,6 +369,7 @@ class OrderItemsRepository extends ServiceEntityRepository implements OrderItems
         return $this->createQueryBuilder('oi')
             ->update()
             ->set('oi.status', ':status')
+            ->set('oi.updated_at', 'CURRENT_TIMESTAMP')
             ->where('oi.id = :id')
             ->setParameter('id', $orderItemId)
             ->setParameter('status', $status->value) 
@@ -363,5 +392,15 @@ class OrderItemsRepository extends ServiceEntityRepository implements OrderItems
         return $this->find($orderItemId);
     }
 
+    public function getOrderItemsWithAllDetailsById(int $id) : array
+    {
+        return $this->createQueryBuilder('oi')
+        ->select('oi, o')
+        ->leftJoin('oi.order_id', 'o')
+        ->andWhere('oi.id = :id')
+        ->setParameter('id', $id)
+        ->getQuery()
+        ->getArrayResult();
+    }
     
 }
