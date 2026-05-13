@@ -24,9 +24,13 @@ interface OrderItemServicesInterface
     public function getClientStatistics(int $userId);
     public function getGraphData(int $userId, int $year): array;
 
-    public function getAllOrderItems(?int $userId, ?string $status, ?int $freelancerId, ?int $itemId, int $page) : array;
+    public function getAllOrderItems(?int $userId, ?string $status, ?int $freelancerId, ?int $itemId, ?string $itemName, int $page) : array;
     public function getOrderItemsById(int $id) : array;
     public function modifyOrderItemStatusById(int $orderItemId, ItemStatus $status) ;
     public function getOrderItemsWithAllDetailsById(int $id) : array;
+
+    public function getAdminStatistics();
+
+    public function getAdminGraph(?int $year);
 
 }

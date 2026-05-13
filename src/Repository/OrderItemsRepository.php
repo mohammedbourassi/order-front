@@ -273,7 +273,7 @@ class OrderItemsRepository extends ServiceEntityRepository implements OrderItems
         ])->fetchAllAssociative();
     }
 
-    public function getAllOrderItems(?int $userId, ?string $status, ?int $freelancerId, ?int $itemId, int $page): array
+    public function getAllOrderItems(?int $userId, ?string $status, ?int $freelancerId, ?int $itemId, ?string $itemName, int $page): array
     {
         $qb = $this->createQueryBuilder('oi')
             ->select('oi.id, oi.item_type, oi.title, oi.unit_price, oi.status, oi.seller_profile_id, o.buyer_id')
@@ -294,6 +294,11 @@ class OrderItemsRepository extends ServiceEntityRepository implements OrderItems
 
         if($itemId === 0) {
             $itemId = null;
+        }
+
+        if ($itemName !== null) {
+            $qb->andWhere('LOWER(oi.title) LIKE LOWER(:itemName)')
+            ->setParameter('itemName', '%' . $itemName . '%');
         }
 
         // ✅ Filters
@@ -328,7 +333,7 @@ class OrderItemsRepository extends ServiceEntityRepository implements OrderItems
     }
 
 
-    public function countAllOrderItems(?int $userId, ?string $status, ?int $freelancerId) : int
+    public function countAllOrderItems(?int $userId, ?string $status, ?int $freelancerId, ?int $itemId, ?string $itemName) : int
     {
         $qb = $this->createQueryBuilder('oi')
         ->select('COUNT(oi.id)')
@@ -350,6 +355,16 @@ class OrderItemsRepository extends ServiceEntityRepository implements OrderItems
             ->setParameter('freelancerId', $freelancerId);
         }
 
+        if ($itemId) {
+            $qb->andWhere('oi.id = :itemId')
+            ->setParameter('itemId', $itemId);
+        }
+
+        if($itemName) {
+            $qb->andWhere('LOWER(oi.title) LIKE LOWER(:itemName)')
+            ->setParameter('itemName', '%' . $itemName . '%');
+        }
+
         return $qb->getQuery()->getSingleScalarResult();
     }
 
@@ -369,7 +384,7 @@ class OrderItemsRepository extends ServiceEntityRepository implements OrderItems
         return $this->createQueryBuilder('oi')
             ->update()
             ->set('oi.status', ':status')
-            ->set('oi.updated_at', 'CURRENT_TIMESTAMP')
+            ->set('oi.updated_at', 'CURRENT_TIMESTAMP()')
             ->where('oi.id = :id')
             ->setParameter('id', $orderItemId)
             ->setParameter('status', $status->value) 
@@ -401,6 +416,62 @@ class OrderItemsRepository extends ServiceEntityRepository implements OrderItems
         ->setParameter('id', $id)
         ->getQuery()
         ->getArrayResult();
+    }
+
+    public function getAdminStatistics()
+    {
+        return $this->createQueryBuilder('oi')
+            ->select('oi.status, COUNT(oi.id) as count')
+            ->groupBy('oi.status')
+            ->getQuery()
+            ->getArrayResult();
+    }
+
+    public function getAdminGraph(?int $year)
+    {
+        $conn = $this->getEntityManager()->getConnection();
+
+        $sql = "
+            SELECT 
+                YEAR(updated_at) as year,
+                MONTH(updated_at) as month,
+                ROUND(
+                    COALESCE(
+                        SUM(unit_price * quantity * :commission_rate),
+                        0
+                    ),
+                2) as total
+            FROM order_items
+            WHERE status = :status
+            AND YEAR(updated_at) = :year
+            GROUP BY year, month
+            ORDER BY month ASC
+        ";
+
+        return $conn->executeQuery($sql, [
+            'status' => ItemStatus::PAID->value,
+            'year' => $year,
+            'commission_rate' => $this->commissionRate
+        ])->fetchAllAssociative();
+    }
+
+    public function countOrderItems(): int
+    {
+        return (int) $this->createQueryBuilder('oi')
+            ->select('COUNT(oi.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    public function countRevenu(): float
+    {
+        return (float) $this->createQueryBuilder('oi')
+            ->select('SUM(oi.unit_price * oi.quantity * :commission_rate)')
+            ->andWhere('oi.status = :status')
+            ->setParameter('status', ItemStatus::PAID)
+            ->setParameter('commission_rate', $this->commissionRate)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
     
 }

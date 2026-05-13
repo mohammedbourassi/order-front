@@ -17,8 +17,8 @@ interface OrderItemsRepositoryInterface {
     public function getSellerStatistics(int $userId): array;
     public function getClientStatistics(int $userId): array;
     public function monthlyEarnings(int $userId, int $year): array;
-    public function getAllOrderItems(?int $userId, ?string $status, ?int $freelancerId, ?int $itemId, int $page): array;
-    public function countAllOrderItems(?int $userId, ?string $status, ?int $freelancerId) : int;
+    public function getAllOrderItems(?int $userId, ?string $status, ?int $freelancerId, ?int $itemId, ?string $itemName, int $page): array;
+    public function countAllOrderItems(?int $userId, ?string $status, ?int $freelancerId, ?int $itemId, ?string $itemName) : int;
     public function getOrderItemsById(int $id) : array;
     public function modifyOrderItemStatusById(int $orderItemId, ItemStatus $status);
     public function getOrderItemsByOrder(Orders $orderId) : array;
@@ -26,5 +26,11 @@ interface OrderItemsRepositoryInterface {
     public function cancelOrderItemById(int $orderItemId);
 
     public function getOrderItemsWithAllDetailsById(int $id) : array;
+
+    public function getAdminStatistics();
+
+    public function getAdminGraph(?int $year);
+    public function countOrderItems(): int;
+    public function countRevenu(): float;
 
 }

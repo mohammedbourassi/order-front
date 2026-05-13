@@ -206,10 +206,10 @@ class OrderItemService implements OrderItemServicesInterface
         return $this->orderItemsRepository->monthlyEarnings($userId, $year);
     }
 
-    public function getAllOrderItems(?int $userId, ?string $status, ?int $freelancerId, ?int $itemId, int $page) : array
+    public function getAllOrderItems(?int $userId, ?string $status, ?int $freelancerId, ?int $itemId, ?string $itemName, int $page) : array
     {
-        $result = $this->orderItemsRepository->getAllOrderItems($userId, $status, $freelancerId, $itemId, $page);
-        $total = $this->orderItemsRepository->countAllOrderItems($userId, $status, $freelancerId);
+        $result = $this->orderItemsRepository->getAllOrderItems($userId, $status, $freelancerId, $itemId, $itemName, $page);
+        $total = $this->orderItemsRepository->countAllOrderItems($userId, $status, $freelancerId, $itemId, $itemName);
         if($total == 0) {
             $pages = 1;
         }else {
@@ -252,6 +252,29 @@ class OrderItemService implements OrderItemServicesInterface
     public function getOrderItemsWithAllDetailsById(int $id) : array
     {
         return $this->orderItemsRepository->getOrderItemsWithAllDetailsById($id);
+    }
+
+    public function getAdminStatistics()
+    {
+        return [
+            'data' => $this->orderItemsRepository->getAdminStatistics(),
+            'totalItems' => $this->orderItemsRepository->countOrderItems(),
+            'totalRevenue' => $this->orderItemsRepository->countRevenu(),
+        ];
+    }
+
+    public function getAdminGraph(?int $year)
+    {
+        return $this->orderItemsRepository->getAdminGraph($year);
+    }
+
+    public function countOrderItems(): int
+    {
+        return $this->orderItemsRepository->countOrderItems();
+    }
+    public function countRevenu(): float
+    {
+        return $this->orderItemsRepository->countRevenu();
     }
 
 }

@@ -310,9 +310,10 @@ class OrderController extends AbstractController
         $status = $request->query->get('status');
         $freelancerId = (int) $request->query->get('freelancerId');
         $itemId = (int) $request->query->get('itemId');
+        $itemName = $request->query->get('itemName');
         $page = (int) $request->query->get('page', 1);
 
-        $orders = $this->orderItemService->getAllOrderItems($userId, $status, $freelancerId, $itemId, $page);
+        $orders = $this->orderItemService->getAllOrderItems($userId, $status, $freelancerId, $itemId, $itemName, $page);
         return $this->json($orders);
     }
 
@@ -338,6 +339,32 @@ class OrderController extends AbstractController
     {
         $this->orderItemService->modifyOrderItemStatusById($id, ItemStatus::REFUNDED);
         return $this->json(['message' => 'Order is refunded successfully']);
+    }
+
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/admin/order-items/statistics', name: 'admin_items_statistics', methods: ['GET'])]
+    public function getAdminItemsStats()
+    {
+        $data = $this->orderItemService->getAdminStatistics();
+        return $this->json($data);
+    }
+
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/admin/order-items/graphstats', name: 'admin_graph_stats', methods: ['GET'])]
+    public function getAdminGraphStats(Request $request) : Response
+    {
+        try {
+            $year = $request->query->get('year');
+            $data = $this->orderItemService->getAdminGraph($year);
+            return $this->json($data);
+        
+        } catch (HttpException $e) {
+            return $this->json(['message' => $e->getMessage()], $e->getStatus());
+        } catch (\Exception $e) {
+            return $this->json([
+                'message' => $e->getMessage()
+            ], 500);
+        }
     }
 
 }
