@@ -60,7 +60,7 @@ class AppFixtures extends Fixture
             );
 
             $order->setBuyerId(
-                $faker->numberBetween(1, 3)
+                $faker->numberBetween(1, 5)
             );
 
             $order->setCreatedAt($createdAt);
@@ -71,7 +71,7 @@ class AppFixtures extends Fixture
             $generatedStatuses = [];
 
             // Each order has 1 → 5 items
-            $itemsCount = $faker->numberBetween(1, 1);
+            $itemsCount = $faker->numberBetween(1, 3);
 
             for ($j = 0; $j < $itemsCount; $j++) {
 

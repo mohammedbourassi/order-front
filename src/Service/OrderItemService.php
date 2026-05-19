@@ -168,10 +168,20 @@ class OrderItemService implements OrderItemServicesInterface
             $orderItem->setStatus($status);
             $orderItem->setUpdatedAt(new \DateTimeImmutable());
             $this->orderItemsRepository->save($orderItem);
+            
+            /*if($status === ItemStatus::REJECTED){
+            $this->kafkaProducer->send('item.refunded', [
+                'itemId' => $orderItem->getId(),
+                'totalAmount' => $orderItem->getUnitPrice() * $orderItem->getQuantity(),
+                'freelancerId' => $orderItem->getSellerProfileId(),
+                'clientId' => $orderItem->getOrderId()->getBuyerId()
+            ]);
+        }*/
         }
         else {
             throw new HttpException('Order item cannot be accepted', 422);
         }
+        
     }
 
     public function modifyOrderItemStatusWithCondition(int $orderId, int $id, int $userId, ItemStatus $status, ItemStatus $condition) 

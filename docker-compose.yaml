@@ -1,98 +1,70 @@
 services:
-  php:
-    build: .
-    container_name: symfony_php
-    working_dir: /var/www/html
-    volumes:
-      - .:/var/www/html
-    depends_on:
-      - db
-    networks:
-      - backend
+    php:
+        build: .
+        container_name: symfony_php
+        working_dir: /var/www/html
+        volumes:
+            - .:/var/www/html
+        environment:
+            APP_ENV: prod
+            APP_DEBUG: 0
+        depends_on:
+            - redis
+            - kafka
+        networks:
+            - backend
 
-  nginx:
-    image: nginx:latest
-    container_name: symfony_nginx
-    ports:
-      - "8888:80"
-    volumes:
-      - .:/var/www/html
-      - ./nginx:/etc/nginx/conf.d
-    depends_on:
-      - php
-    networks:
-      - backend
-  
+    nginx:
+        image: nginx:latest
+        container_name: symfony_nginx
+        ports:
+            - "80:80"
+        volumes:
+            - .:/var/www/html
+            - ./nginx:/etc/nginx/conf.d
+        depends_on:
+            - php
+        networks:
+            - backend
 
-  db:
-    image: mysql:8.0
-    container_name: symfony_db
-    environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: app
-      MYSQL_USER: app
-      MYSQL_PASSWORD: pass1234
-    ports:
-      - "3306:3306"
-    volumes:
-      - db_data:/var/lib/mysql
-    networks:
-      - backend
+    redis:
+        image: redis:latest
+        container_name: symfony_redis
+        restart: always
+        ports:
+            - "6379:6379"
+        networks:
+            - backend
 
-  redis:
-    image: redis:latest
-    container_name: symfony_redis
-    ports:
-      - "6379:6379"
-    restart: always
-    networks:
-      - backend
+    zookeeper:
+        image: confluentinc/cp-zookeeper:7.5.0
+        container_name: symfony_zookeeper
+        environment:
+            ZOOKEEPER_CLIENT_PORT: 2181
+        networks:
+            - backend
 
-  phpmyadmin:
-    image: phpmyadmin/phpmyadmin
-    container_name: symfony_phpmyadmin
-    restart: always
-    ports:
-      - "8081:80" 
-    environment:
-      PMA_HOST: db
-      PMA_PORT: 3306
-      MYSQL_ROOT_PASSWORD: root
-    depends_on:
-      - db
-    networks:
-      - backend
-  
-  zookeeper:
-    image: confluentinc/cp-zookeeper:7.5.0
-    environment:
-      ZOOKEEPER_CLIENT_PORT: 2181
-    networks:
-      - backend
+    kafka:
+        image: confluentinc/cp-kafka:7.5.0
+        container_name: symfony_kafka
+        depends_on:
+            - zookeeper
+        ports:
+            - "9092:9092"
+        environment:
+            KAFKA_BROKER_ID: 1
+            KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
 
-  kafka:
-    image: confluentinc/cp-kafka:7.5.0
-    depends_on:
-      - zookeeper
-    ports:
-      - "9092:9092"
-    environment:
-      KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+            KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+            KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
 
-      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_HOST://0.0.0.0:29092
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
-      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+            KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT
+            KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
 
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-
-    networks:
-      - backend
-
-volumes:
-  db_data:
+            KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+        networks:
+            - backend
 
 networks:
-  backend:
-    driver: bridge
+    backend:
+        driver: bridge
